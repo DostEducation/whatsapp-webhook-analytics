@@ -10,14 +10,24 @@ jobs:
   deploy-staging:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/develop'
+    # id-token: write lets the job get a GitHub OIDC token for Workload Identity Federation.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
       - id: auth
         name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        # Keyless: Workload Identity Federation instead of the GCP_CREDENTIALS JSON key
+        # (admindashboard#2134). The provider only accepts listed DostEducation repos on
+        # main or develop, and whatsapp-analytics-deploy only accepts this repo. It can
+        # deploy Cloud Functions, connect to Cloud SQL for migrations, and act as
+        # whatsapp-analytics-runtime, nothing else.
+        uses: google-github-actions/auth@v3
         with:
-          credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
+          workload_identity_provider: 'projects/522305667715/locations/global/workloadIdentityPools/webhooks-github/providers/github'
+          service_account: 'whatsapp-analytics-deploy@cryptic-gate-211900.iam.gserviceaccount.com'
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -67,19 +77,30 @@ jobs:
             --entry-point=handle_payload \
             --memory=256MB \
             --timeout=30s \
+            --service-account=whatsapp-analytics-runtime@cryptic-gate-211900.iam.gserviceaccount.com \
             --set-env-vars=FLASK_ENV=${{ secrets.FLASK_ENV_STAGING }},LOGGING_LEVEL=${{ secrets.LOGGING_LEVEL }},SQLALCHEMY_DATABASE_URI=${{ secrets.SQLALCHEMY_DATABASE_URI_STAGING }}
 
   deploy-production:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+    # id-token: write lets the job get a GitHub OIDC token for Workload Identity Federation.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
       - id: auth
         name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        # Keyless: Workload Identity Federation instead of the GCP_CREDENTIALS JSON key
+        # (admindashboard#2134). The provider only accepts listed DostEducation repos on
+        # main or develop, and whatsapp-analytics-deploy only accepts this repo. It can
+        # deploy Cloud Functions, connect to Cloud SQL for migrations, and act as
+        # whatsapp-analytics-runtime, nothing else.
+        uses: google-github-actions/auth@v3
         with:
-          credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
+          workload_identity_provider: 'projects/522305667715/locations/global/workloadIdentityPools/webhooks-github/providers/github'
+          service_account: 'whatsapp-analytics-deploy@cryptic-gate-211900.iam.gserviceaccount.com'
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -124,4 +145,5 @@ jobs:
             --entry-point=handle_payload \
             --memory=256MB \
             --timeout=30s \
+            --service-account=whatsapp-analytics-runtime@cryptic-gate-211900.iam.gserviceaccount.com \
             --set-env-vars=FLASK_ENV=${{ secrets.FLASK_ENV_PROD }},LOGGING_LEVEL=${{ secrets.LOGGING_LEVEL }},SQLALCHEMY_DATABASE_URI=${{ secrets.SQLALCHEMY_DATABASE_URI_PRODUCTION }}
