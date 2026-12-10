@@ -37,6 +37,12 @@ jobs:
       - name: Use gcloud CLI
         run: gcloud info
 
+      # ubuntu-latest moved to ubuntu-26.04, whose newer system Python has no wheels for
+      # some pinned packages, so pip hung building them. Use the function's runtime version.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
@@ -109,6 +115,12 @@ jobs:
 
       - name: Use gcloud CLI
         run: gcloud info
+
+      # ubuntu-latest moved to ubuntu-26.04, whose newer system Python has no wheels for
+      # some pinned packages, so pip hung building them. Use the function's runtime version.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
