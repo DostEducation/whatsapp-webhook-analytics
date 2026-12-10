@@ -1,0 +1,12 @@
+# Never upload credential files with the function source. google-github-actions/auth
+# writes gha-creds-*.json into the workspace; without this file gcloud uploaded it
+# (with a service account key) as part of every deploy (admindashboard#2134).
+gha-creds-*.json
+*.pem
+.env
+.git
+.gitignore
+.github/
+.gcloudignore
+__pycache__/
+tests/
