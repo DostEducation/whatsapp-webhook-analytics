@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 from api import db, models
 from api.helpers import common_helper
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger, user_for_log
 
 
 class UserActivitiesService:
@@ -11,6 +11,7 @@ class UserActivitiesService:
         self.user_id = user.id
         self.user_phone = user.phone
         self.user_flow_id = user_flow.id
+        self.user_label = user_for_log(user.phone, user.id)
         self.class_model = models.UserActivities
 
     def handle_user_activities(self, json_data: dict[str, Any]):
@@ -25,11 +26,11 @@ class UserActivitiesService:
                     db.session.add(user_activity)
 
             db.session.commit()
-            logger.info(f"Captured user activity for {self.user_phone}.")
+            logger.info(f"Captured user activity for {self.user_label}.")
         except Exception as e:
             logger.error(
-                f"Error while capturing user activity for {self.user_phone}."
-                f"Error message: {e}"
+                f"Error while capturing user activity for {self.user_label}. "
+                f"{describe_error(e)}"
             )
 
     def create_or_update_user_activity(

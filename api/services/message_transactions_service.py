@@ -4,7 +4,7 @@ from typing import Any, Optional
 
 from api import db, models
 from api.helpers import common_helper
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger, user_for_log
 
 BHASHINI_DESTINATION_FLOW_NAMES = {
     "Bol Saathi AI \u2013 Open Q&A",
@@ -24,6 +24,7 @@ class MessageTransactionService:
     def __init__(self, user: models.Users, user_flow: models.UserFlows):
         self.user = user
         self.user_flow = user_flow
+        self.user_label = user_for_log(user.phone, user.id)
         self.class_model = models.MessageTransaction
 
     def capture_from_webhook(self, json_data: dict[str, Any]) -> None:
@@ -155,17 +156,16 @@ class MessageTransactionService:
 
             db.session.commit()
             logger.info(
-                "Captured message transactions for user %s, flow_uuid=%s",
-                self.user.phone,
+                "Captured message transactions for %s, flow_uuid=%s",
+                self.user_label,
                 flow_uuid,
             )
 
         except Exception as e:
             logger.error(
-                "Error while capturing message transactions for user %s. Error: %s",
-                self.user.phone,
-                e,
-                exc_info=True,
+                "Error while capturing message transactions for %s. %s",
+                self.user_label,
+                describe_error(e),
             )
             db.session.rollback()
 

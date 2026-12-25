@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 from api import models
 from api.utils import db_utils
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger
 
 
 class WebhookTransactionLogService:
@@ -22,10 +22,7 @@ class WebhookTransactionLogService:
             db_utils.save(new_webhook_log)
             return new_webhook_log
         except Exception as e:
-            logger.error(
-                f"Error while creating new webhook log. Webhook: {json_data}."
-                f"Error message: {e}"
-            )
+            logger.error(f"Error while creating new webhook log. {describe_error(e)}")
             return None
 
     def mark_webhook_log_as_processed(
@@ -36,7 +33,5 @@ class WebhookTransactionLogService:
             db_utils.save(webhook_log)
             return webhook_log
         except Exception as e:
-            logger.error(
-                f"Error marking webhook log as processed." f"Error message: {e}"
-            )
+            logger.error(f"Error marking webhook log as processed. {describe_error(e)}")
             return None
