@@ -3,7 +3,7 @@ from typing import Any, Optional
 from api import models
 from api.helpers import common_helper
 from api.utils import db_utils
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger, user_for_log
 
 
 class FlowRunLogService:
@@ -37,10 +37,7 @@ class FlowRunLogService:
                 user_flow_log = latest_flow_log
 
         except Exception as e:
-            logger.error(
-                f"Error while creating new user flow log. json data: {json_data}."
-                f"Error message: {e}"
-            )
+            logger.error(f"Error while creating new user flow log. {describe_error(e)}")
             raise
 
         if user_flow_log is None:
@@ -68,7 +65,8 @@ class FlowRunLogService:
         )
 
         db_utils.save(user_flow_log)
-        logger.info(f"Created a user flow log for phone number {self.user.phone}.")
+        user = user_for_log(self.user.phone, self.user.id)
+        logger.info(f"Created a user flow log for {user}.")
         return user_flow_log
 
     def update_log(self, latest_flow_log: models.UserFlows) -> models.UserFlows:
@@ -77,5 +75,6 @@ class FlowRunLogService:
         latest_flow_log.is_active = False
 
         db_utils.save(latest_flow_log)
-        logger.info(f"Updated user flow log for phone number {self.user.phone}.")
+        user = user_for_log(self.user.phone, self.user.id)
+        logger.info(f"Updated user flow log for {user}.")
         return latest_flow_log

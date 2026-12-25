@@ -1,4 +1,5 @@
 import functions_framework
+from flask import g
 
 from api import app
 from api.services import (
@@ -10,7 +11,7 @@ from api.services import (
     WebhookTransactionLogService,
     MessageTransactionService,
 )
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger
 
 
 # Endpoint for Cloud function
@@ -19,7 +20,7 @@ def handle_payload(request):
     if request.method == "POST":
         with app.app_context():
             try:
-                json_data = request.get_json()
+                json_data = request.get_json(silent=True)
                 if not json_data:
                     return "The request cannot be processed", 400
 
@@ -29,10 +30,7 @@ def handle_payload(request):
                     "status_code": 200,
                 }, 200
             except Exception as e:
-                logger.error(
-                    f"Exception while handling the webhook payload: {json_data}"
-                    f"Error: {e}"
-                )
+                logger.error(f"Exception while handling webhook. {describe_error(e)}")
             return "Success", 200
     else:
         return (
@@ -44,6 +42,8 @@ def handle_payload(request):
 def handle_webhook(json_data):
     transaction_log_service = WebhookTransactionLogService()
     webhook_log = transaction_log_service.create_new_webhook_log(json_data)
+    # Names the webhook in every error line that follows.
+    g.webhook_id = webhook_log.id if webhook_log else None
 
     contact_data = json_data["contact"]
     if contact_data:

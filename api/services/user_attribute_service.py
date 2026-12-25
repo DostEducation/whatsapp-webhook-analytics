@@ -2,13 +2,14 @@ import re
 from typing import Any
 
 from api import db, models
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger, user_for_log
 
 
 class UserAttributeService:
     def __init__(self, user):
         self.user_id = user.id
         self.user_phone = user.phone
+        self.user_label = user_for_log(user.phone, user.id)
         self.class_model = models.UserAttributes
 
     def handle_contact_fields_data(self, contact_data: dict[str, Any]):
@@ -20,7 +21,7 @@ class UserAttributeService:
             for field_key, field_value in contact_fields_data.items():
                 if not re.match(r"^\w+$", field_key):
                     logger.error(
-                        f"Found a contact variable {field_key} for {self.user_phone} "
+                        f"Found a contact variable {field_key} for {self.user_label} "
                         "with special character which can't be processed."
                     )
                     continue
@@ -40,7 +41,8 @@ class UserAttributeService:
             db.session.commit()
         except Exception as e:
             logger.error(
-                f"Error occured while handling contact fields data. Error: {e}"
+                f"Error occured while handling contact fields data for "
+                f"{self.user_label}. {describe_error(e)}"
             )
 
     def create_user_attribute(
