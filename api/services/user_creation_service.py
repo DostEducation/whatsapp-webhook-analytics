@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from api import models
 from api.utils import db_utils
-from api.utils.loggingutils import logger
+from api.utils.loggingutils import describe_error, logger, user_for_log
 
 
 class UserCreationService:
@@ -18,21 +18,20 @@ class UserCreationService:
             )
             if user:
                 logger.info(
-                    f"Skipped user creation for user {user.phone}. "
+                    f"Skipped user creation for {user_for_log(user.phone, user.id)}. "
                     "Reason: User already exists."
                 )
                 return user
 
             user = self.create_user(contact_data, formatted_user_phone)
 
-            logger.info(f"Created a new user entry with phone number {user.phone}.")
+            logger.info(
+                f"Created a new user entry for {user_for_log(user.phone, user.id)}."
+            )
 
             return user
         except Exception as e:
-            logger.error(
-                f"Error while creating new user. Contact data: {contact_data}."
-                f"Error message: {e}"
-            )
+            logger.error(f"Error while creating new user. {describe_error(e)}")
             return None
 
     def create_user(
